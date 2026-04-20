@@ -5,7 +5,7 @@
 > `AUTOPILOT_CHECKPOINT_EVERY` iterations (default 10). If something here
 > conflicts with in-memory assumptions, **this file wins** — re-read it.
 
-_Last refreshed: after Phase 1 completion, iteration ~10._
+_Last refreshed: Phase 2 in-flight, iteration ~20._
 
 ---
 
@@ -40,18 +40,20 @@ confirmed full escape is documented, or the entire backlog is exhausted.
 
 ## 3. Current phase
 
-**Phase 2 — Reconnaissance & subsystem deep dives** (starting now).
+**Phase 2 — Reconnaissance & subsystem deep dives (in progress).**
 
-Sub-state: Phase 1 complete. Submodule pinned, pyproject + justfile wired,
-official hackmonty.py CLI vendored, three Dockerfiles + compose live, docker
-playbook documented. About to begin per-subsystem analysis under
-`ai/MONTY_INTERNALS/`, in parallel with a minimal runner implementation so
-manual iteration is unblocked.
+Sub-state: 3 of 15 deep dives first-pass complete (stdlib shims, external
+bridge, path security). Rig MVP runnable — Runner ABC, LocalMonty (stub),
+LocalHttp (Starlette wrapper), Remote (guarded by HACKMONTY_USER_SECRET),
+run_attack CLI, 001 baseline smoke attack. Tests green.
+Next: snapshot/resume + resource-limits + memory deep dives; wire
+LocalMontyRunner to the actual `pydantic_monty` wheel; run cargo-audit /
+pip-audit for Phase 4 seed.
 
 ## 4. Latest checkpoint
 
-[`ai/progress/progress-002.md`](../ai/progress/progress-002.md) — Phase 1
-complete: env, rig scaffold, Docker, CLI vendored.
+[`ai/progress/progress-003.md`](../ai/progress/progress-003.md) — Phase 2
+first-pass + rig MVP.
 
 ## 5. Top live hypotheses
 
