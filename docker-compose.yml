@@ -1,0 +1,49 @@
+name: hack-monty
+
+services:
+  monty:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.monty
+    image: hack-monty/monty:dev
+    # No ports exposed — consumed via docker compose run for ad-hoc use.
+    profiles: ["monty"]
+
+  rig:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.rig
+    image: hack-monty/rig:dev
+    working_dir: /app
+    environment:
+      - HACKMONTY_USER_SECRET=${HACKMONTY_USER_SECRET:-}
+      - HACK_MONTY_RUNNER=${HACK_MONTY_RUNNER:-local_monty}
+    volumes:
+      - ./:/app
+      - ./tmp:/app/tmp
+    profiles: ["rig", "default"]
+
+  http:
+    # Local HTTP wrapper mimicking hackmonty.com /run/. Implemented at
+    # rig/runners/local_http.py; exposed on 8787 to keep it separate from
+    # common dev ports.
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.rig
+    image: hack-monty/rig:dev
+    command: ["uvicorn", "rig.runners.local_http:app", "--host", "0.0.0.0", "--port", "8787"]
+    ports:
+      - "127.0.0.1:8787:8787"
+    volumes:
+      - ./:/app
+    profiles: ["http"]
+
+  fuzz:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.fuzz
+    image: hack-monty/fuzz:dev
+    volumes:
+      - ./:/src
+      - ./tmp/fuzz-corpora:/src/tmp/fuzz-corpora
+    profiles: ["fuzz"]
