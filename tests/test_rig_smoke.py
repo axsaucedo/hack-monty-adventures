@@ -34,16 +34,43 @@ def test_runresult_succeeded_flags():
         assert not r.succeeded
 
 
-def test_local_monty_runner_missing_package_is_graceful(monkeypatch):
+def test_local_monty_runner_basic_execution():
+    """With pydantic-monty installed, the runner should execute cleanly.
+
+    If pydantic-monty is *not* installed the runner returns a
+    `RIG/NotInstalled` marker instead of raising — both outcomes are
+    acceptable, but they must never raise out of `.run()`.
+    """
     from rig.runners.local_monty import LocalMontyRunner
 
-    # If pydantic_monty IS installed in the test env, the runner instead
-    # returns the NotImplemented stub. Both outcomes are acceptable —
-    # they just shouldn't raise.
-    result = LocalMontyRunner().run("print(1)")
+    result = LocalMontyRunner().run("print('smoke')", timeout=10)
+    # Never raises out of .run(); always produces a RunResult.
+    assert result.runner == "local_monty"
+    if result.exception_type and result.exception_type.startswith("RIG/"):
+        # wheel missing — acceptable in minimal envs
+        return
+    assert result.succeeded, (result.exception_type, result.exception_message)
+    assert result.stdout == "smoke\n"
+
+
+def test_local_monty_runner_surfaces_syntax_error():
+    from rig.runners.local_monty import LocalMontyRunner
+
+    result = LocalMontyRunner().run("foo +", timeout=5)
+    if result.exception_type and result.exception_type.startswith("RIG/"):
+        return
     assert not result.succeeded
-    assert result.exception_type is not None
-    assert result.exception_type.startswith("RIG/")
+    assert result.syntax_error is not None
+
+
+def test_local_monty_runner_surfaces_runtime_error():
+    from rig.runners.local_monty import LocalMontyRunner
+
+    result = LocalMontyRunner().run("1/0", timeout=5)
+    if result.exception_type and result.exception_type.startswith("RIG/"):
+        return
+    assert not result.succeeded
+    assert result.exception_type == "ZeroDivisionError"
 
 
 def test_remote_runner_requires_user_secret(monkeypatch):
