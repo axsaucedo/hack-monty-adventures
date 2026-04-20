@@ -19,7 +19,7 @@ entries append.
 | 10b| [`10b_snapshot_serde_conversions.md`](10b_snapshot_serde_conversions.md) | `Serde*Snapshot` ↔ `Either*Snapshot`, `MontyObject`/`HeapId` deser surface | **done (first pass)** |
 | 11 | `11_resource_limits.md`                         | Memory/alloc/stack/time caps                 | planned  |
 | 12 | `12_ty_typechecker.md`                          | `ty` integration                             | planned  |
-| 13 | `13_pyo3_ffi.md`                                | monty-python + every `unsafe` block          | planned  |
+| 13 | [`13_pyo3_ffi.md`](13_pyo3_ffi.md)              | monty-python + every `unsafe` block          | **done (first pass)** |
 | 14 | `14_error_reporting.md`                         | Tracebacks, panic paths, host info leaks     | planned  |
 | 15 | [`15_path_security.md`](15_path_security.md)    | `fs::path_security` — the hard boundary      | **done (first pass)** |
 | 15b| [`15b_fs_overlay_and_direct.md`](15b_fs_overlay_and_direct.md) | `fs::{direct,overlay,dispatch}` backends | **done (first pass)** |

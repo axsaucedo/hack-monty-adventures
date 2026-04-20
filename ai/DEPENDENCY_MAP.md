@@ -121,3 +121,17 @@ The honeypot server on hackmonty.com imports `pydantic_monty` (the wheel above) 
 3. Re-run `cargo audit` on every submodule bump; auto-refresh `CVE_RESEARCH.md`.
 4. Investigate `send_wrapper` usages in `monty-python/src/` — document in `MONTY_INTERNALS/13_pyo3_ffi.md` (pending).
 5. Investigate `bytemuck` casts in `monty` — look for any `cast_slice`/`cast` on user-controlled bytes.
+
+## SBOM (P3.3) — generated
+
+- Python environment: `tmp/sbom/python.cdx.json` (CycloneDX, `cyclonedx-py environment`).
+- Rust workspace: `tmp/sbom/rust/*.cdx.json` — one per workspace member (`cargo cyclonedx`). Key files:
+  - `pydantic-monty.cdx.json` — the FFI wheel (ships in the honeypot).
+  - `monty.cdx.json` — the interpreter core.
+
+Regenerate:
+```bash
+cyclonedx-py environment -o tmp/sbom/python.cdx.json
+cd monty && CARGO_NET_GIT_FETCH_WITH_CLI=true cargo cyclonedx -f json
+mv crates/*/*.cdx.json ../tmp/sbom/rust/
+```
