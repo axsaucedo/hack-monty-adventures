@@ -1,26 +1,47 @@
-# Fuzzing Plan
+# FUZZING_PLAN.md
 
-_Status: stub. Completed during Phase 7._
+Scope: non-DoS fuzz targets that can produce an *anomaly* (divergence,
+panic, type confusion) worth triaging. DoS/OOM is out-of-scope per
+bounty rules; treat crashes caused solely by pathological memory use
+as "skip, not investigate".
 
-## Targets
-- Parser (arbitrary source → Monty)
-- Snapshot deserializer (arbitrary bytes → Monty)
-- External-bridge decoder (arbitrary host-response shapes)
+## Target ranking
 
-## Harnesses
-- `cargo fuzz` harnesses (Rust-side, against submodule build) under
-  `rig/fuzz/rust_fuzz/`.
-- Hypothesis-based property tests (Python, against `local_monty`).
-- Atheris where Python entry points exist.
-- Grammar-guided fuzzer producing random-but-valid Python ASTs → Monty.
-- Differential fuzzing: CPython vs Monty. Divergence → hypothesis seeds.
+| Rank | Target | Harness | Rationale |
+|---|---|---|---|
+| 1 | `pydantic_monty.load_repl_snapshot(bytes)` | Atheris | F-0006: SHA-256 is not HMAC -> every payload byte is attacker-controlled. |
+| 2 | `serde_json::from_str` via `ext_call` args path | cargo-fuzz | Args cross FFI as JSON. |
+| 3 | postcard deserializer on `SerializedFunctionSnapshot` | cargo-fuzz | Structure-aware grammar fuzz. |
+| 4 | Parser via `Monty(src)` | Atheris | Ruff is hardened; wrapper may accept rejected. |
+| 5 | `ty` typechecker on attacker stubs | Atheris | `type_check_stubs` crosses wire. |
 
-## Oracles
-- Panic, crash, OOM, infinite loop (all bounded, never deployed against
-  remote).
-- Host-info leak in exception messages.
-- Divergent stdout/exception class vs CPython on well-formed inputs.
+## Harnesses to implement
 
-## Budget & scheduling
-Autopilot loop reserves ~15% of iterations for fuzz-derived payloads; the rest
-for curated campaigns and CVE replay.
+### `rig/fuzz/atheris_entry.py`
+Seed: every SnapshotBlob captured from the rig + snapshot_forger mutants.
+
+### `rig/fuzz/rust_fuzz/postcard_snapshot/` (cargo-fuzz)
+Target: `monty-python` crate; entry calls `serialization::load_snapshot`
+directly against `SerializedFunctionSnapshot`.
+
+### `rig/fuzz/grammar/` (grammar-guided)
+AST gen emits valid Python 3.11 via `ruff_python_ast`; weights match
+our taxonomy (f-strings 20%, exceptions 15%, async 10%, ...).
+
+## Differential corpus
+
+`rig/fuzz/differential/corpus.txt` — deterministic seeds:
+- CPython test cases where both are expected to agree.
+- PoCs from `ai/CVE_PROFILES/adjacent/` still in-scope.
+
+## Triage rules
+
+- Successful load with unexpected state mutation -> F-0007+ in FINDINGS.md.
+- Panic with Rust file/line reaching Python -> H-ERR-1 confirmed.
+- Timeout -> discarded unless reproducible in <2s.
+- Silent incorrect result -> compare to CPython; log only if host-state leak.
+
+## Budget
+
+Manual for now. Autopilot iteration 50+ may run `cargo fuzz run` under
+Docker (`docker/Dockerfile.fuzz`).
