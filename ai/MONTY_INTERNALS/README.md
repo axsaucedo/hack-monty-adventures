@@ -16,6 +16,7 @@ entries append.
 | 08 | [`08_stdlib_shims.md`](08_stdlib_shims.md)      | os/sys/pathlib/re/json/datetime/math/typing  | **done (first pass)** |
 | 09 | [`09_external_bridge.md`](09_external_bridge.md) | Host ↔ sandbox (OsFunction/ExtFunction)     | **done (first pass)** |
 | 10 | [`10_snapshot_resume.md`](10_snapshot_resume.md) | postcard snapshots, resume semantics         | **done (first pass)** |
+| 10b| [`10b_snapshot_serde_conversions.md`](10b_snapshot_serde_conversions.md) | `Serde*Snapshot` ↔ `Either*Snapshot`, `MontyObject`/`HeapId` deser surface | **done (first pass)** |
 | 11 | `11_resource_limits.md`                         | Memory/alloc/stack/time caps                 | planned  |
 | 12 | `12_ty_typechecker.md`                          | `ty` integration                             | planned  |
 | 13 | `13_pyo3_ffi.md`                                | monty-python + every `unsafe` block          | planned  |
