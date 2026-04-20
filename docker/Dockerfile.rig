@@ -1,0 +1,34 @@
+# Dockerfile.rig — the Python research rig.
+#
+# Runs the vendored hackmonty.py CLI, local_monty runner, local_http wrapper,
+# attack scripts, tests, and autopilot driver.
+
+FROM python:3.12-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_NO_CACHE_DIR=1
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      build-essential git curl ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+
+# Install uv for fast dependency resolution (matches user workflow).
+RUN pip install uv
+
+WORKDIR /app
+
+# Install deps first (cache-friendly): copy only pyproject first.
+COPY pyproject.toml /app/pyproject.toml
+RUN uv pip install --system -e ".[dev]" || pip install -e ".[dev]"
+
+# Then copy the rest of the repo.
+COPY . /app
+
+# Non-root for defense in depth.
+RUN useradd -m -u 1000 rig && chown -R rig:rig /app
+USER rig
+
+CMD ["pytest", "-q"]
