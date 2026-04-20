@@ -57,3 +57,33 @@ Minimal repro: `rig/attacks/002_os_getenv_secret.py` (queued, not yet written).
 Reproduced on: n/a
 Next steps: H-OS-1 — cheapest probe on the roadmap; run as first live test.
 
+
+## F-0004 · snapshot · `HeapId` has no bounds check on deserialize (code-review)
+
+Discovered: 2026-04-20 · code review
+Summary: `crates/monty/src/heap.rs:38-39` — `pub struct HeapId(usize)`
+derives `serde::Deserialize`. An attacker-supplied snapshot can embed
+`HeapId(n)` for any `n: usize`, and the derive reads the value verbatim
+with no check against the live heap's allocated range.
+The live snapshot resume path (`postcard::from_bytes::<SerializedSnapshot>`
+at `monty-python/src/serialization.rs:573`) deserializes an entire VM
+heap-and-stack tree full of `HeapId` references; mutating one to point
+at a slot with a different `HeapItem` tag is a direct **type confusion
+via trusted-index-after-untrusted-write**. See also F-0002.
+Minimal repro: none yet — blocked on `p6-snapshot-forger`.
+Next steps: H-SNAP-3, H-SNAP-4.
+
+## F-0005 · snapshot · `MontyObject::{Repr, Cycle}` are deserializable but documented output-only (code-review)
+
+Discovered: 2026-04-20 · code review
+Summary: `crates/monty/src/object.rs:227-333` — `MontyObject` has a
+blanket `#[derive(serde::Serialize, serde::Deserialize)]`, yet
+rustdoc for the `Repr(String)` and `Cycle(HeapId, String)` variants
+explicitly states "This is output-only and cannot be used as an input
+to `Executor::run()`." The `Executor::run()` path validates inputs, but
+`load_snapshot` / `load_repl_snapshot` do not — the deserialized
+`args`/`kwargs` are threaded straight into `PyFunctionSnapshot` (see
+`monty_cls.rs:1104-1117`). The claimed invariant is not enforced on
+the snapshot-resume wire.
+Minimal repro: none yet — blocked on `p6-snapshot-forger`.
+Next steps: H-SNAP-4 probe P-SNAP-1c.

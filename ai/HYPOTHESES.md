@@ -54,6 +54,40 @@ Test idea: instrument `LocalMontyRunner` to expose the resume call chain;
 swap `function_name` between two concurrent pending calls.
 Status: open.
 
+## H-SNAP-3 · external-bridge + heap id forgery · rank 3a (new)
+
+Hypothesis: `HeapId(usize)` on the snapshot wire is a derived
+`Serialize`+`Deserialize` with **no bounds check at load time**
+(`crates/monty/src/heap.rs:38-39`). Mutating a captured
+`ReplFunctionCall<_>` so any heap reference inside the paused VM points
+at a slot holding a different `HeapItem` type (e.g. `Str → Bytes`,
+`List → Dict`) yields type confusion at the next resume tick; the VM
+trusts the tag on the arena slot, not the logical type of the reference
+that arrived on the wire.
+Rationale: `10b_snapshot_serde_conversions.md`.
+Test idea: capture a `MontyRepl` paused on an OS call; shift one
+`HeapId` to another slot with a different heap-item tag; resume and
+observe whether `HeapReadOutput` returns the wrong variant to the VM
+opcode handler. See P-SNAP-1d.
+Status: open. Requires `p6-snapshot-forger`.
+
+## H-SNAP-4 · external-bridge + `MontyObject::Cycle/Repr` forgery · rank 3b (new)
+
+Hypothesis: `MontyObject::Cycle(HeapId, String)` and
+`MontyObject::Repr(String)` are documented as **output-only** but have
+derived `Deserialize`. The snapshot resume path populates
+`PyFunctionSnapshot.{args, kwargs}` directly from postcard
+(`monty_cls.rs:1104-1117`) with no variant filtering. If any downstream
+consumer (the external-result coercion, pretty-print callbacks, or a
+future REPL continuation that re-uses `args` as inputs) dereferences
+the embedded `HeapId`, the attacker has primed a host-heap alias.
+Rationale: `10b_snapshot_serde_conversions.md` §"MontyObject has
+derived Serialize + Deserialize".
+Test idea: P-SNAP-1c — forge `args=[Cycle(HeapId(k), "[...]")]` for a
+`k` known to be populated on the resume-time heap (most easily an
+interned string slot) and observe repr/stringification output.
+Status: open. Requires `p6-snapshot-forger`.
+
 ## H-OS-1 · stdlib shim · rank 4
 
 Hypothesis: `os.environ` or `os.getenv("SECRET")` works unfiltered from the
