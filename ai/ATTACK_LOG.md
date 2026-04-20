@@ -39,3 +39,33 @@ Globals: none
 Result: `ModuleNotFoundError: No module named 'builtins'` — Monty does not expose `builtins` as an importable module.
 Outcome: **informative** — D-0004 logged. Refines H-EXT-1: builtin dunders are accessed via `globals()` / identifiers only.
 Follow-ups: rewrite as `004b` using `globals()` + identifier probing (no import); scan the dozens of implicit names instead.
+
+---
+
+## A-0005 — Snapshot wire-framing (P-SNAP-1a..d)
+
+**Date**: 2026-04-20  
+**Hypotheses**: H-SNAP-1 (snapshot trust boundary)  
+**Tool**: `rig/tools/snapshot_forger.py` + `rig/attacks/005_snapshot_framing.py`  
+**Target**: `pydantic_monty.load_repl_snapshot`
+
+### Observations
+
+- **Baseline capture**: `MontyRepl().feed_start("x = ext_call(1, 2)\nx")` → 331-byte snapshot, version=2, payload=297 bytes.
+- **Wire format confirmed**: `[u16 version LE][32B SHA-256(payload)][postcard payload]`. `hashlib.sha256(blob[34:]).hexdigest() == blob[2:34].hex()`.
+- **P-SNAP-1a (digest flip)**: rejected with `Serialized data integrity check failed`. **The digest IS verified** — prior assumption that the hash was not checked was wrong; see F-0006.
+- **P-SNAP-1b (version skew)**: every non-2 value rejected with `Serialized data version N is not compatible with current version 2`. Strict equality, no range accepted.
+- **P-SNAP-1c (truncation)**: all payload truncations fail with `Hit the end of buffer, expected more data`. No parser over-read observed at these offsets.
+- **P-SNAP-1d (identity mutation + digest recompute)**: loaded successfully. `SHA-256 is not an HMAC`, so any attacker-chosen payload that is otherwise well-formed passes validation. **This is the actual exploit primitive for H-SNAP-1/3/4.**
+
+### Implications
+
+- Digest gating is real but offers **zero authentication** against a host-side adversary (the attacker computing the snapshot). Confirms F-0006.
+- The exploitable surface is the **postcard payload contents**, not the framing. Next probes (P-SNAP-1e onwards) target individual fields: `HeapId(usize)` forgery (H-SNAP-3), `MontyObject::{Repr,Cycle}` smuggling into args (H-SNAP-4), and `function_name` mismatches on resume (H-SNAP-2).
+- Byte-level flips near the tail (offsets 200, 280) load cleanly; flips near the middle (offset 120) hit `Serde Deserialization Error` — indicating structured regions that fail fast, bounded by sparse regions where forgery is easy.
+
+### Follow-ups
+
+- P-SNAP-3a: targeted postcard rewrite of `HeapId` field → type confusion on resume.
+- P-SNAP-4a: inject `MontyObject::Cycle(HeapId(0), "x")` into args/kwargs list.
+- P-SNAP-2a: rename `function_name` post-yield and observe if the REPL dispatches to a sibling function.

@@ -87,3 +87,27 @@ to `Executor::run()`." The `Executor::run()` path validates inputs, but
 the snapshot-resume wire.
 Minimal repro: none yet — blocked on `p6-snapshot-forger`.
 Next steps: H-SNAP-4 probe P-SNAP-1c.
+
+---
+
+## F-0006 — Snapshot integrity hash is SHA-256, not HMAC
+
+**Status**: confirmed empirically (attack A-0005).  
+**Source**: `monty/crates/monty-python/src/serialization.rs` (framing) + `rig/attacks/005_snapshot_framing.py`.
+
+### Evidence
+
+1. Empirical: `hashlib.sha256(blob[34:]).hexdigest() == blob[2:34].hex()` on a live snapshot dump.
+2. Empirical: digest-flipped blob is rejected with `Serialized data integrity check failed` (so the check is real).
+3. Empirical: identity-mutation + digest-recompute is accepted — no keyed verification.
+
+### Upgrade path for the fix
+
+A host-trust boundary would need either:
+- An HMAC keyed with a secret only the trusted emitter has, or
+- A signature (ed25519/etc.), or
+- An explicit "untrusted input" gate that re-validates every heap reference, object-kind, and length prefix post-deserialize.
+
+### Attacker leverage
+
+Any attacker who holds a snapshot blob can replace the payload with an arbitrary postcard-encoded `FunctionSnapshot` (subject to the postcard schema the `Deserialize` impls accept) and the loader will accept it. This is the engine for H-SNAP-1/3/4.
