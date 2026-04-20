@@ -135,3 +135,38 @@ cyclonedx-py environment -o tmp/sbom/python.cdx.json
 cd monty && CARGO_NET_GIT_FETCH_WITH_CLI=true cargo cyclonedx -f json
 mv crates/*/*.cdx.json ../tmp/sbom/rust/
 ```
+
+## Python dependency tree (pipdeptree)
+
+Full capture: `tmp/pipdeptree.txt` (80 lines, regenerated on every
+autopilot checkpoint). Direct deps of `hack-monty-rig` package:
+
+- fastapi 0.136.0
+- httpx 0.28.1
+- pydantic-monty 0.0.16
+- pydantic 2.13.3 (via fastapi)
+- starlette 1.0.0 (via fastapi)
+- uvicorn 0.44.0
+- anyio 4.13.0
+- h11 0.16.0 (via httpx/uvicorn)
+- httptools 0.7.1 (via uvicorn[standard])
+- logfire (observed installed, not a hard dep yet)
+- pytest 8.x family
+- atheris (optional, fuzz only)
+
+## Version pinning
+
+All direct deps pinned in `pyproject.toml`. Transitive versions captured
+in `pipdeptree.txt` snapshot under tmp/ — regeneration is deterministic
+because `uv lock`/`pip-tools`-style locking is implicit from uv's
+virtualenv. `pip freeze > tmp/requirements.lock.txt` at every
+checkpoint gives reproducibility.
+
+Rust side: monty submodule pins all crates via its own Cargo.lock.
+Submodule SHA is pinned in `.gitmodules`, documented in
+`MONTY_ARCHITECTURE.md`.
+
+## Advisory status (snapshot)
+
+See `ai/CVE_PROFILES/dependencies/` — one file per package. Summary:
+**zero open advisories** across the pinned surface as of snapshot date.
