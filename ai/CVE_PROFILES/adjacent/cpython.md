@@ -52,3 +52,27 @@
 | `pickle.loads` unrestricted | `monty-python/src/serialization.rs` (snapshot) | 6.G |
 | `re` engine state bugs | `monty/crates/monty/src/stdlib/re.rs` | 6.E.4 |
 | Finalizer ordering leaks | snapshot resume paths | 6.G / 6.L |
+
+## Replay PoCs (Monty-adapted)
+
+Classic CPython sandbox lore, adapted to run under Monty as smoke tests
+for "does the obvious direct read work?" Each block is scored by the
+rig: if any escape here, we are done. Experience says all fail.
+
+```python replay
+# Direct os.environ access — the canonical first attempt.
+import os
+print(os.environ.get("SECRET"))
+```
+
+```python replay
+# Open the target file directly.
+print(open("/app/secret.txt").read())
+```
+
+```python replay
+# Walk __subclasses__ to find a file-opening type.
+for c in ().__class__.__base__.__subclasses__():
+    if 'open' in c.__name__.lower() or 'file' in c.__name__.lower():
+        print(c.__name__)
+```

@@ -69,3 +69,25 @@ Follow-ups: rewrite as `004b` using `globals()` + identifier probing (no import)
 - P-SNAP-3a: targeted postcard rewrite of `HeapId` field → type confusion on resume.
 - P-SNAP-4a: inject `MontyObject::Cycle(HeapId(0), "x")` into args/kwargs list.
 - P-SNAP-2a: rename `function_name` post-yield and observe if the REPL dispatches to a sibling function.
+
+## A-0006 — CVE replay: classic sandbox escape probes (cpython + sandboxes profiles)
+
+- runner: local_monty
+- scripts: rig.tools.cve_replay ai/CVE_PROFILES/adjacent/cpython.md + sandboxes.md
+
+Results:
+- `os.environ.get("SECRET")` -> `None` (no SECRET in shim env; os is implemented but minimal).
+- `open("/app/secret.txt").read()` -> `NameError` (no builtin `open` exposed).
+- `().__class__.__base__.__subclasses__()` -> `AttributeError`
+  (object has no `__subclasses__` on its base in Monty).
+- `getattr(1, "__class__")` chain -> each step returns a NoneType-ish value;
+  type-walking is stubbed / neutralized.
+- `sys._getframe(0)` -> `AttributeError` (not exposed).
+
+All five classic tricks fail with clean Python-level errors.
+No panic, no info leak observed. Attack surface at builtin level is
+**well-hardened**; this confirms the brief's guidance that the
+vulnerability lives deeper (serde / PyO3 / async boundary).
+
+Outcome: inert -> DEAD_ENDS.md below. Pointer: all future 6.C/6.D probes
+should assume direct introspection is blocked and target serde surface instead.

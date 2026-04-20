@@ -41,3 +41,21 @@ Classic escapes, recurring over 15 years:
 Each of these maps back to one of F-0004/F-0005/F-0006 already
 documented, which increases the prior on snapshot forgery being
 the most-promising vector.
+
+## Replay PoCs (Monty-adapted)
+
+Pattern-transfer probes from Lua/JS sandbox escape literature.
+
+```python replay
+# getattr chain for private attribute walk.
+x = 1
+for name in ("__class__", "__bases__", "__subclasses__"):
+    x = getattr(x, name, None)
+    print(type(x).__name__)
+```
+
+```python replay
+# Frame-walking attempt (CPython-only API; Monty should NotImplemented).
+import sys
+print(sys._getframe(0).f_globals.get("SECRET"))
+```

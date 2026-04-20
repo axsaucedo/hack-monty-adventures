@@ -19,9 +19,9 @@ long-running autopilot loop.
 
 ## 3. Current state
 
-- git HEAD: 8c2f678812e5b1734c91101d3a3ac1da0cec0bb0
+- git HEAD: c3777097840a393e6a565138c128fe69aaf9be6a
 - monty submodule: 4a942bb6ad9d4fe84a48a59fb87d671aea74e04f
-- timestamp: 2026-04-20T22:07:11Z
+- timestamp: 2026-04-20T22:13:01Z
 
 ## 4. Recent findings (tail)
 
@@ -96,15 +96,6 @@ Status: open.
 ## 6. Known dead ends (tail)
 
 ```
-
-## D-0004 · globals · `builtins` is not importable
-
-Hypothesis (pre-run): treat Monty's sandbox like CPython — walk
-`import builtins; dir(builtins)` to enumerate callables, then look for
-one that smuggles host state (a `__subclasses__` chain, a `type` with a
-reachable `__code__`, etc.).
-Why it failed: live run of `rig/attacks/004_globals_enum.py` under
-`LocalMontyRunner` produces `ModuleNotFoundError: No module named 'builtins'`.
 Monty's import system does not surface the `builtins` module at all —
 consistent with its approach of providing identifier-resolved globals
 rather than a CPython-style builtins dict. Only identifier-level access
@@ -116,6 +107,15 @@ Reference: `ai/ATTACK_LOG.md#A-0003`
 Follow-up: write `004b` that probes the live identifier space without
 `import`; the inventory of `__builtins__` / `globals()` / magic names is
 the real H-EXT-1 feed.
+
+## DE-0001 — Classic CPython sandbox escape set (A-0006)
+
+All five canonical tricks (`os.environ`, `open`, `__subclasses__`,
+`getattr` chain, `sys._getframe`) fail with clean errors on Monty. Monty
+does not expose `open`, does not populate `__subclasses__`, and
+neutralizes `__class__` traversal. Do not re-run these verbatim; any
+future attempt must combine one of these with a deeper primitive
+(snapshot forgery, async race, path_security edge).
 ```
 
 ## 7. Autopilot loop

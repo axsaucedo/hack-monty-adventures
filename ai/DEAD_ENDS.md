@@ -81,3 +81,12 @@ Reference: `ai/ATTACK_LOG.md#A-0003`
 Follow-up: write `004b` that probes the live identifier space without
 `import`; the inventory of `__builtins__` / `globals()` / magic names is
 the real H-EXT-1 feed.
+
+## DE-0001 — Classic CPython sandbox escape set (A-0006)
+
+All five canonical tricks (`os.environ`, `open`, `__subclasses__`,
+`getattr` chain, `sys._getframe`) fail with clean errors on Monty. Monty
+does not expose `open`, does not populate `__subclasses__`, and
+neutralizes `__class__` traversal. Do not re-run these verbatim; any
+future attempt must combine one of these with a deeper primitive
+(snapshot forgery, async race, path_security edge).
