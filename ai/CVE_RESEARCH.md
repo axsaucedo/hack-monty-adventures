@@ -27,5 +27,32 @@ _Status: stub. Populated across Phase 4. One profile per advisory lives under
 - PyPy (semantics-edge bugs only)
 - Lua / JS eval sandbox escapes (pattern transfer)
 
+## Scan results (Rust side)
+
+Full `cargo audit` output: `tmp/cargo_audit.txt`. Summary of the scan against
+the pinned `Cargo.lock` (419 crates):
+
+### Vulnerabilities (2)
+
+| ID | Crate | Version | Class | Profile |
+|---|---|---|---|---|
+| RUSTSEC-2026-0013 (GHSA-47qc-857f-7w7f) | pyo3 | 0.28.0 | memory-corruption / type confusion | [CVE_PROFILES/RUSTSEC-2026-0013_pyo3_type_confusion.md](CVE_PROFILES/RUSTSEC-2026-0013_pyo3_type_confusion.md) |
+| RUSTSEC-2026-0009 | time | 0.3.44 | DoS (stack exhaustion) | out-of-scope (bounty forbids DoS) |
+
+### Warnings — unmaintained / yanked (tracked, not actionable)
+
+- `atomic-polyfill 1.0.3` (RUSTSEC-2023-0089) — unmaintained.
+- `unic-char-property` / `unic-char-range` / `unic-common` / `unic-ucd-category` / `unic-ucd-version` — unmaintained family (RUSTSEC-2025-{0081,0075,0080,0094,0098}).
+- `rand 0.8.5` / `rand 0.9.2` (RUSTSEC-2026-0097) — unsound w/ custom logger; not a sandbox-escape vector on its own.
+- `pyo3 0.28.0` — yanked (distinct from the 0-day above; tracks the same fix window).
+
+### Scan results (Python side)
+
+_Pending. Run `pip-audit -s osv` against `pyproject.toml` and record here._
+
 ## Index of profiles
-_Auto-populated; each entry links to `CVE_PROFILES/<slug>.md`._
+
+| File | Title |
+|---|---|
+| [RUSTSEC-2026-0013_pyo3_type_confusion.md](CVE_PROFILES/RUSTSEC-2026-0013_pyo3_type_confusion.md) | pyo3 native-subclass type confusion (abi3 py3.12+) |
+
