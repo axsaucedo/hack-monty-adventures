@@ -1,8 +1,13 @@
-# Progress Index
+# Progress index
 
-Auto-managed by `rig/tools/checkpoint.py`. Each entry links to a per-checkpoint
-`ai/progress/progress-NNN.md` file.
+Chronological checkpoints. One file per milestone (not per iteration). Every
+file is immutable once committed; a later checkpoint revises the story.
 
-| # | File | Summary |
-|---|------|---------|
-| 001 | [progress-001.md](progress/progress-001.md) | Bootstrap begins: plan approved, .gitignore, ai/ skeleton. |
+| # | File | Scope |
+| - | ---- | ----- |
+| 001 | [progress/progress-001.md](progress/progress-001.md) | Bootstrap start: repo skeleton, ai/ layout, rules laid down. |
+| 002 | [progress/progress-002.md](progress/progress-002.md) | Phase 1 complete: submodule, pyproject, justfile, vendored CLI, Docker, playbook. |
+
+Cadence: every `AUTOPILOT_CHECKPOINT_EVERY` iterations (default 10) **and**
+every phase milestone, whichever comes first. New entries are appended at the
+bottom.

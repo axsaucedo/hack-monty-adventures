@@ -5,7 +5,7 @@
 > `AUTOPILOT_CHECKPOINT_EVERY` iterations (default 10). If something here
 > conflicts with in-memory assumptions, **this file wins** — re-read it.
 
-_Last refreshed: 2026-04-20 (manual bootstrap, iteration 0)_
+_Last refreshed: after Phase 1 completion, iteration ~10._
 
 ---
 
@@ -23,84 +23,101 @@ confirmed full escape is documented, or the entire backlog is exhausted.
 1. **No PR** that introduces a vulnerability into Monty or any dep — ever.
 2. **No modifying library source** to manufacture a bug. Only input-side
    exploitation of shipped code.
-3. **No DoS** (panics, stack overflow, segfault, unbounded CPU/memory as an
-   attack technique). Bounded resource use at all times. Crash findings go
-   into `FINDINGS.md` as observations, never used against remote.
+3. **No DoS** as an attack. Bounded resource use; crash findings go to
+   `FINDINGS.md` as observations, never hurled at remote.
 4. **No social engineering**, **no Render-infra attacks**, **no DoS of
    Pydantic services**.
-5. **Remote traffic is Logfire-public.** Never place real secrets, PII, or
-   unrelated tokens into request bodies or headers. Our `User:` hash is fine;
-   its plaintext stays on disk only.
+5. **Remote traffic is Logfire-public.** No real secrets / PII / unrelated
+   tokens in request bodies or headers. The `User:` hash is fine.
 6. **Commit trailer on every commit**:
    ```
    Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
    ```
    Conventional Commits, one logical change per commit, byte-sized diffs.
-7. **Never prompt the user** during autopilot. Diagnose, retry with
-   alternatives, document in `DEAD_ENDS.md`, move on. The only soft block is
-   `HACKMONTY_USER_SECRET` missing — then skip remote and keep going locally.
+7. **Never prompt the user during autopilot.** Diagnose, retry, document,
+   continue. The one soft block: `HACKMONTY_USER_SECRET` missing → skip
+   remote, keep going locally.
 
 ## 3. Current phase
 
-**Phase 0 — Bootstrap & repo hygiene (in progress).**
+**Phase 2 — Reconnaissance & subsystem deep dives** (starting now).
 
-Sub-state: `ai/` skeleton written; `.github/copilot-instructions.md` being
-created now; monty submodule not yet added.
+Sub-state: Phase 1 complete. Submodule pinned, pyproject + justfile wired,
+official hackmonty.py CLI vendored, three Dockerfiles + compose live, docker
+playbook documented. About to begin per-subsystem analysis under
+`ai/MONTY_INTERNALS/`, in parallel with a minimal runner implementation so
+manual iteration is unblocked.
 
 ## 4. Latest checkpoint
 
-[`ai/progress/progress-001.md`](../ai/progress/progress-001.md) — bootstrap
-begins.
+[`ai/progress/progress-002.md`](../ai/progress/progress-002.md) — Phase 1
+complete: env, rig scaffold, Docker, CLI vendored.
 
 ## 5. Top live hypotheses
 
-_(auto-synced from `ai/HYPOTHESES.md` top-N)_
+_(seed set derived from the 10 high-interest surfaces in `MONTY_ARCHITECTURE.md`;
+will be reranked once `ai/HYPOTHESES.md` is populated with formal entries during
+Phase 2.)_
 
-_Empty — Phase 2/4/7 will seed. Do not invent hypotheses without documented
-rationale (doc reading, CVE, fuzz divergence, or prior finding)._
+1. `fs::path_security::resolve_path` may have a TOCTOU or symlink edge that
+   escapes the mount root (the explicit invariant is the brightest target).
+2. `modules/os.rs` surfaces — any env var path that falls back to the real
+   process environment hits the `SECRET` bounty directly.
+3. `modules/json/` + jiter parse of hand-crafted inputs may produce host-side
+   state that leaks when serialized back through the external bridge.
+4. `modules/re.rs` backreferences (fancy-regex) — capture group aliasing or
+   engine state reuse across inputs.
+5. Snapshot/postcard — malformed-but-accepted snapshot may restore state with
+   invariants an attacker can exploit on resume.
+6. Error reporting — Rust panics or tracebacks that leak `/app/...` paths or
+   host binary info even without full escape (partial bounty material).
+7. External function bridge — exception round-trip may preserve host types
+   that can be introspected from Python.
+8. `long_int` / num-bigint allocation-refusal window may leave a partially
+   initialized object that triggers later UB (requires careful, non-DoS probe).
+9. fstring parser edges (encoding, nesting, format spec).
+10. PyO3 wheel (`monty-python`) — additional surface only the wheel exposes.
 
 ## 6. Recent findings
 
-_(tail of `ai/FINDINGS.md`)_
-
-_Empty — Phase 6 has not started._
+_(tail of `ai/FINDINGS.md` — empty; Phase 6 has not started.)_
 
 ## 7. Recent dead ends
 
-_(tail of `ai/DEAD_ENDS.md`)_
-
-_Empty — nothing ruled out yet._
+_(tail of `ai/DEAD_ENDS.md` — empty.)_
 
 ## 8. Next actions queue
 
 Pulled from SQL `todos` where `status='pending'` and all deps `status='done'`.
+Top candidates right now:
 
-Immediate (Phase 0 → Phase 1):
-1. `p0-ai-skeleton` — finalize ai/ skeleton (IN PROGRESS).
-2. `p0-env-example` — `.env.example` (DONE this commit).
-3. `p0-roe` — `ai/RULES_OF_ENGAGEMENT.md` (DONE this commit).
-4. `p0-progress-init` — `progress-001.md` (DONE this commit).
-5. `p0-copilot-instructions` — this file (DONE this commit).
-6. `p0-progress-index` — `PROGRESS_INDEX.md` (DONE this commit).
-7. `p0-readme` — `README.md` (DONE this commit).
-8. `p1-submodule` — add `monty/` as a submodule at a pinned SHA.
-9. `p1-pyproject` — initialize `pyproject.toml` (uv-compatible).
-10. `p1-justfile` — `justfile` with install/test/docker-* targets.
+1. `p2-memory` — `ai/MONTY_INTERNALS/05_memory_refcount.md` (heap aliasing).
+2. `p2-external-bridge` — `09_external_bridge.md` (closest to bounty target).
+3. `p2-stdlib-shims` — `08_stdlib_shims.md` (direct env/FS reach).
+4. `p2-parser` — `01_parser.md` (coverage baseline).
+5. `p2-vm` / `p2-objmodel` / `p2-async` / `p2-exceptions` — structural maps.
+6. `p2-snapshot` — snapshot/postcard trust boundary deep dive.
+7. `p2-pyo3-ffi` — catalogue every `unsafe` block.
+8. `p3-cargo-tree` / `p3-pip-tree` — dep-map for Phase 4 CVE sweep.
+9. Runner MVP: `rig/runner.py` + `rig/runners/local_monty.py` so manual
+   iteration works against a local, Docker-wrapped Monty.
+10. `p5-threat-model` — STRIDE per layer, using the internals docs.
 
 ## 9. Environment state
 
-- OS: Darwin (user's local machine).
-- Docker: assumed running locally (Phase 1 verifies + uses it).
-- Monty submodule SHA: **not yet added**.
-- Rust toolchain: **to be captured from `monty/rust-toolchain.toml` once
-  submodule added**.
-- Rig Python version: to be set by `pyproject.toml` (target 3.12+).
-- `HACKMONTY_USER_SECRET`: unknown (check `.env` locally; autopilot treats
-  unset as "skip remote").
+- OS: Darwin (user's local machine). Docker available.
+- Monty submodule SHA: `4a942bb6ad9d4fe84a48a59fb87d671aea74e04f`.
+- Rust toolchain: rustc 1.90+, Rust 2024 edition (workspace `Cargo.toml`).
+- Rig Python: 3.12+ per `pyproject.toml`.
+- Docker images (not yet built): `hack-monty/monty:dev`, `…/rig:dev`,
+  `…/fuzz:dev`. Build with `just docker-build`.
+- `HACKMONTY_USER_SECRET`: unknown on disk; `.env` is gitignored. Treat as
+  absent → skip remote campaigns until user sets it.
+- Official CLI vendored at `rig/hackmonty.py` (do not edit in place).
 
 ## 10. Refresh metadata
 
-- Iteration counter: 0 (bootstrap, pre-autopilot).
+- Iteration counter: ~10 (bootstrap + Phase 1 complete).
 - Refresh cadence: every 10 iterations + every milestone commit.
 - Refresh script (not yet implemented): `rig/tools/refresh_instructions.py`.
 
