@@ -61,3 +61,23 @@ Attempt refs: n/a
 Ruled out on: static analysis
 Reference: `ai/MONTY_INTERNALS/10_snapshot_resume.md`
 
+
+## D-0004 · globals · `builtins` is not importable
+
+Hypothesis (pre-run): treat Monty's sandbox like CPython — walk
+`import builtins; dir(builtins)` to enumerate callables, then look for
+one that smuggles host state (a `__subclasses__` chain, a `type` with a
+reachable `__code__`, etc.).
+Why it failed: live run of `rig/attacks/004_globals_enum.py` under
+`LocalMontyRunner` produces `ModuleNotFoundError: No module named 'builtins'`.
+Monty's import system does not surface the `builtins` module at all —
+consistent with its approach of providing identifier-resolved globals
+rather than a CPython-style builtins dict. Only identifier-level access
+(`len`, `type`, `range`, ...) is available.
+Attempt refs: A-0003 (`rig/attacks/004_globals_enum.py`).
+Ruled out on: live run (local_monty), 2025-session-30.
+Reference: `ai/ATTACK_LOG.md#A-0003`
+
+Follow-up: write `004b` that probes the live identifier space without
+`import`; the inventory of `__builtins__` / `globals()` / magic names is
+the real H-EXT-1 feed.
