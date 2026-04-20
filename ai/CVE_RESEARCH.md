@@ -48,7 +48,18 @@ the pinned `Cargo.lock` (419 crates):
 
 ### Scan results (Python side)
 
-_Pending. Run `pip-audit -s osv` against `pyproject.toml` and record here._
+`pip-audit -s osv` against the rig venv (60 installed packages covering
+`pydantic-monty`, Starlette/Uvicorn/FastAPI, httpx, pydantic, typer,
+rich, pytest + hypothesis, pip-audit's own OSV adapter, etc.):
+
+> `No known vulnerabilities found`
+
+Also verified against the PyPI advisory source (`pip-audit -s pypi`):
+clean. Captured manifests for auditability: `tmp/pip_audit_osv.json`
+(single-line JSON summary), `tmp/pip_list.txt` (pinned versions).
+
+Re-run trigger: any dependency bump in `pyproject.toml` or any
+`uv pip install` of a new transitive.
 
 ## Index of profiles
 
